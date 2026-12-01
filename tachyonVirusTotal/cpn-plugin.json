@@ -3,7 +3,7 @@
   "id": "tachyonVirusTotal",
   "name": "Tachyon VirusTotal",
   "category": "Email",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "Free Tachyon extension for VirusTotal attachment/link checks. No API key required for GUI links; optional free key for inline results. Get key: https://www.virustotal.com/gui/my-apikey",
   "author": "master3395",
   "pricing": "free",

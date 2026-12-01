@@ -2,7 +2,7 @@
 <plugin>
     <name>Tachyon VirusTotal</name>
     <type>Email</type>
-    <version>1.0.0</version>
+    <version>1.0.1</version>
     <description>Free Tachyon webmail extension: check attachments and links on VirusTotal. Works without an API key via GUI links; optional free public API key for inline results. Create account: https://www.virustotal.com/gui/join-us | Get API key: https://www.virustotal.com/gui/my-apikey | API docs: https://docs.virustotal.com/docs/api-overview. Run install-host.sh as root after catalog install.</description>
     <author>master3395</author>
     <website>https://github.com/Control-Panel-Network/CPN-Plugins</website>
@@ -25,8 +25,8 @@
     </features>
     <url>/plugins/tachyonVirusTotal/</url>
     <settings_url>/plugins/tachyonVirusTotal/</settings_url>
-    <released>2026-11-24</released>
-    <updated>2026-11-24</updated>
+    <released>2026-12-01</released>
+    <updated>2026-12-01</updated>
     <install_count>0</install_count>
     <featured>false</featured>
 </plugin>
