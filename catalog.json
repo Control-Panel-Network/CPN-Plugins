@@ -10,6 +10,7 @@
     { "id": "discordAuth", "path": "discordAuth" },
     { "id": "discordWebhooks", "path": "discordWebhooks" },
     { "id": "emailMarketing", "path": "emailMarketing" },
+    { "id": "emailThingWebmail", "path": "emailThingWebmail" },
     { "id": "examplePlugin", "path": "examplePlugin" },
     { "id": "fail2ban", "path": "fail2ban" },
     { "id": "fileGator", "path": "fileGator" },
