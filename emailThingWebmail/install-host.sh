@@ -1,11 +1,13 @@
 #!/usr/bin/env bash
-# Optional read-only post-install check. No root privileges or credentials required.
+# Store install is inert. Host management is an explicit operator action.
 set -euo pipefail
 
 usage() {
     printf '%s\n' \
-        'EmailThing companion: no mail service is installed by this package.' \
+        'EmailThing host deployment (Linux, Docker Compose v2). No action without arguments.' \
         'See to-do/README.md in the installed plugin folder for deployment requirements.' \
+        'Usage: bash install-host.sh --init WEB_HOST API_HOST MAIL_DOMAIN' \
+        '       bash install-host.sh --deploy | --status | --stop | --invite' \
         'Usage: bash install-host.sh --check PWA_HTTPS_ORIGIN API_HTTPS_ORIGIN'
 }
 
@@ -13,6 +15,10 @@ if (( $# == 0 )) || { (( $# == 1 )) && [[ $1 == --help ]]; }; then
     usage
     exit 0
 fi
+case "$1" in
+    --init|--deploy|--stop|--status|--invite)
+        exec python3 -B "$(dirname -- "$0")/modules/host.py" "$@";;
+esac
 if (( $# != 3 )) || [[ $1 != --check ]]; then
     usage >&2
     exit 2

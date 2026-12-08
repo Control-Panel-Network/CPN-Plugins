@@ -1,15 +1,15 @@
 {
   "schema_version": 1,
   "id": "emailThingWebmail",
-  "name": "EmailThing (external webmail)",
+  "name": "EmailThing (self-hosted webmail)",
   "category": "Email",
-  "version": "1.0.0",
-  "description": "Installs a setup guide and HTTPS endpoint checker for a separate EmailThing deployment. Does not install the mail service or open existing CPN IMAP/SMTP mailboxes. No API key needed for the checker.",
+  "version": "1.1.0",
+  "description": "Deploy the EmailThing PWA, API, PostgreSQL and Redis on this host with an opt-in Compose installer. Uses separate accounts, not existing IMAP mailboxes. Mail routing, sending and attachment storage require operator setup.",
   "author": "master3395",
   "pricing": "free",
   "show_in_sidebar": false,
   "has_dashboard": false,
   "uninstall_impacts": [
-    "Removes the companion guide and checker only. External services, mailboxes and DNS are unchanged."
+    "Removes plugin tools only. Running containers, private configuration, data volumes, external services and DNS are retained."
   ]
 }
