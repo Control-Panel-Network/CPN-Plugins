@@ -243,7 +243,11 @@ def _application_path(value):
     for root in roots:
         if os.path.isabs(root):
             root = os.path.realpath(root)
-            if root != '/' and os.path.commonpath((root, path)) == root:
+            if root == '/':
+                continue
+            if path == root:
+                return root
+            if path.startswith(root + os.sep):
                 return path
     return None
 

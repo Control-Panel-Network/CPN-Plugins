@@ -157,7 +157,7 @@ def setup_panel_proxy_vhost(domain_name):
         return False, 'Invalid panel domain.'
     root = os.path.realpath(VHOSTS_DIR)
     vhost_dir = os.path.realpath(os.path.join(root, domain))
-    if os.path.dirname(vhost_dir) != root or os.path.basename(vhost_dir) != domain:
+    if not vhost_dir.startswith(root + os.sep) or vhost_dir != os.path.join(root, domain):
         return False, 'Unsafe vhost location.'
     vhost_conf = os.path.join(vhost_dir, 'vhost.conf')
     if os.path.islink(vhost_conf):

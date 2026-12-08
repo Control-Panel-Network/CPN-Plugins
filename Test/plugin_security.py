@@ -4,7 +4,7 @@ from pathlib import Path
 import sys
 import tempfile
 import unittest
-from unittest.mock import patch
+from unittest.mock import Mock, patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from postgresManager.credentials import admin_password
@@ -60,6 +60,22 @@ class SecurityContracts(unittest.TestCase):
                 self.assertEqual(redis._approved_config(str(active)), str(active))
                 self.assertIsNone(redis._approved_config(str(alias)))
                 self.assertIsNone(redis._approved_config('/etc/unrelated.conf'))
+
+    def test_application_root_boundaries(self):
+        with patch.dict(sys.modules, {'plogical.CPNLogFileWriter': Mock()}):
+            from pm2Manager.utils import _application_path
+        with tempfile.TemporaryDirectory() as directory:
+            trusted = Path(directory) / 'apps'
+            outside = Path(directory) / 'apps-other'
+            trusted.mkdir()
+            outside.mkdir()
+            (trusted / 'link').symlink_to(outside, target_is_directory=True)
+            with patch.dict(os.environ, {'CPN_PM2_APP_ROOTS': str(trusted)}):
+                self.assertEqual(_application_path(str(trusted)), str(trusted))
+                self.assertEqual(_application_path(str(trusted / 'app.js')), str(trusted / 'app.js'))
+                self.assertIsNone(_application_path(str(outside)))
+                self.assertIsNone(_application_path(str(trusted / 'link' / 'app.js')))
+                self.assertIsNone(_application_path('../relative'))
 
     def test_ssh_alerts_contain_only_normalized_addresses(self):
         lines = ['Failed password for root from 2001:0db8::1 port 22',
