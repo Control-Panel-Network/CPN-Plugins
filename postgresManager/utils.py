@@ -3,8 +3,7 @@ import os
 import json
 import re
 import shutil
-import secrets
-import string
+from .credentials import admin_password
 import subprocess
 
 
@@ -66,7 +65,7 @@ def run_cmd(args, timeout=20, user=None):
     except subprocess.TimeoutExpired:
         return False, 'Command timed out.'
     except OSError as exc:
-        return False, str(exc)
+        return False, 'The operation could not be completed.'
 
 
 def _first_existing(candidates):
@@ -138,16 +137,7 @@ def adminer_installed():
 
 
 def get_admin_password():
-    try:
-        with open(PASSWORD_FILE, 'r') as f:
-            return (f.read() or '').strip()
-    except IOError:
-        return ''
-
-
-def _generate_password(length=32):
-    alphabet = string.ascii_letters + string.digits + '_-.'
-    return ''.join(secrets.choice(alphabet) for _ in range(length))
+    return admin_password(PASSWORD_FILE)
 
 
 def _first_glob_existing(candidates):
@@ -209,22 +199,11 @@ def ensure_local_password_auth():
 
 def ensure_admin_credentials():
     ensure_local_password_auth()
-    if not os.path.isdir(STATE_DIR):
-        os.makedirs(STATE_DIR, 0o700)
-    password = get_admin_password() or _generate_password()
-    if not os.path.exists(PASSWORD_FILE):
-        with open(PASSWORD_FILE, 'w') as f:
-            f.write(password + '\n')
-        os.chmod(PASSWORD_FILE, 0o600)
-
-    sql = (
-        "DO $$ BEGIN "
-        "IF NOT EXISTS (SELECT FROM pg_roles WHERE rolname = '%s') THEN "
-        "CREATE ROLE %s WITH LOGIN SUPERUSER CREATEDB CREATEROLE PASSWORD '%s'; "
-        "ELSE ALTER ROLE %s WITH LOGIN SUPERUSER CREATEDB CREATEROLE PASSWORD '%s'; "
-        "END IF; END $$;"
-    ) % (ADMIN_ROLE, ADMIN_ROLE, password.replace("'", "''"), ADMIN_ROLE, password.replace("'", "''"))
-    ok, out = run_cmd([psql_bin(), '-v', 'ON_ERROR_STOP=1', '-c', sql], timeout=20, user='postgres')
+    password = admin_password(PASSWORD_FILE, create=True)
+    statement = 'ALTER ROLE' if _role_exists(ADMIN_ROLE) else 'CREATE ROLE'
+    sql = '%s %s WITH LOGIN SUPERUSER CREATEDB CREATEROLE PASSWORD %s;' % (
+        statement, quote_ident(ADMIN_ROLE), quote_literal(password))
+    ok, out = _psql(sql)
     if not ok:
         return False, out
     ok, out = run_cmd(
@@ -313,23 +292,32 @@ def quote_ident(value):
 
 
 def quote_literal(value):
-    return "'" + (value or '').replace("'", "''") + "'"
+    if '\0' in (value or ''):
+        raise ValueError('PostgreSQL literals cannot contain NUL.')
+    return "E'" + (value or '').replace('\\', '\\\\').replace("'", "''") + "'"
 
 
-def _psql(sql, database='postgres', timeout=30):
-    return run_cmd(
-        [psql_bin(), '-v', 'ON_ERROR_STOP=1', '-d', database, '-c', sql],
-        timeout=timeout,
-        user='postgres',
-    )
+def _psql(sql, database='postgres', timeout=30, scalar=False):
+    # Never place SQL (which can include credentials) or a caller-provided
+    # connection string in argv. Only regular database identifiers are valid.
+    if not re.fullmatch(r'[A-Za-z_][A-Za-z0-9_]{0,62}', database):
+        return False, 'Invalid database identifier.'
+    env = dict(os.environ, PGDATABASE=database)
+    args = ['runuser', '-u', 'postgres', '--', psql_bin(), '-X', '-v', 'ON_ERROR_STOP=1']
+    if scalar:
+        args.append('-Atq')
+    try:
+        result = subprocess.run(args, input=sql, env=env, capture_output=True,
+                                text=True, timeout=timeout)
+    except (OSError, subprocess.TimeoutExpired):
+        return False, 'PostgreSQL command unavailable or timed out.'
+    if result.returncode:
+        return False, 'PostgreSQL rejected the operation.'
+    return True, result.stdout.strip()
 
 
 def _scalar(sql, database='postgres'):
-    ok, out = run_cmd(
-        [psql_bin(), '-d', database, '-Atqc', sql],
-        timeout=20,
-        user='postgres',
-    )
+    ok, out = _psql(sql, database=database, timeout=20, scalar=True)
     return ok and out.strip() == '1'
 
 

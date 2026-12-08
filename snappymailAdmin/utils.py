@@ -193,7 +193,7 @@ echo $ok ? 'Done' : 'Error';
             logging.writeToFile('snappymailAdmin set_snappymail_admin_password: %s' % str(e))
         except Exception:
             pass
-        return False, str(e)
+        return False, 'The operation could not be completed.'
     finally:
         for f in (pass_file, script_file):
             if f and os.path.isfile(f):

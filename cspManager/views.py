@@ -65,7 +65,7 @@ def settings_view(request):
                         '<div style="padding:20px;font-family:sans-serif;">'
                         '<h2>CSP Manager</h2><p>The database table is missing. Run migrations:</p>'
                         '<pre>cd /usr/local/cpn && python3 manage.py migrate cspManager</pre>'
-                        '<p>Error: %s</p></div>' % str(db_err),
+                        '<p>Error: %s</p></div>' % 'The operation could not be completed.',
                         status=503
                     )
             else:
@@ -112,7 +112,7 @@ def settings_view(request):
         error_trace = traceback.format_exc()
         logging.writeToFile(f"CSP Manager traceback: {error_trace}")
         from django.http import HttpResponse
-        return HttpResponse(f"<div style='padding: 20px;'><h2>Settings Error</h2><p>{str(e)}</p><pre>{error_trace}</pre></div>")
+        return HttpResponse("<div style='padding: 20px;'><h2>Settings Error</h2><p>The operation could not be completed.</p></div>")
 
 
 @cpn_login_required
@@ -152,5 +152,5 @@ def toggle_plugin_csp(request):
         logging.writeToFile(f"CSP Manager toggle error: {str(e)}")
         return JsonResponse({
             'success': False,
-            'error': str(e)
+            'error': 'The operation could not be completed.'
         }, status=500)

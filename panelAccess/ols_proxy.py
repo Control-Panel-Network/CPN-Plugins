@@ -150,12 +150,18 @@ def setup_panel_proxy_vhost(domain_name):
     if ProcessUtilities.decideServer() != ProcessUtilities.OLS:
         return False, 'Only OpenLiteSpeed is supported for automatic proxy setup.'
 
-    domain = _domain_from_origin(domain_name) if _domain_from_origin(domain_name) else domain_name
-    if not domain or not re.match(r'^[a-z0-9]([a-z0-9.-]*[a-z0-9])?$', domain):
-        return False, 'Invalid domain: {}'.format(domain_name)
-
-    vhost_dir = os.path.join(VHOSTS_DIR, domain)
+    domain = _domain_from_origin(domain_name)
+    if (not domain or len(domain) > 253 or not all(
+            re.fullmatch(r'[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?', label)
+            for label in domain.split('.'))):
+        return False, 'Invalid panel domain.'
+    root = os.path.realpath(VHOSTS_DIR)
+    vhost_dir = os.path.realpath(os.path.join(root, domain))
+    if not vhost_dir.startswith(root + os.sep) or vhost_dir != os.path.join(root, domain):
+        return False, 'Unsafe vhost location.'
     vhost_conf = os.path.join(vhost_dir, 'vhost.conf')
+    if os.path.islink(vhost_conf):
+        return False, 'Unsafe vhost configuration.'
 
     # Create vhRoot and vhost dirs using ProcessUtilities for proper permissions
     try:
@@ -180,7 +186,7 @@ def setup_panel_proxy_vhost(domain_name):
             ProcessUtilities.normalExecutioner(command)
     except Exception as e:
         CPNLogFileWriter.writeToFile('[panelAccess.ols_proxy] makedirs: {}'.format(e))
-        return False, 'Could not create directories: {}'.format(e)
+        return False, 'Could not create directories.'
 
     # Write vhost.conf (use detected panel URL so port 2087/8090 is correct)
     # Write to temp file first, then move with ProcessUtilities for proper permissions
@@ -212,7 +218,7 @@ def setup_panel_proxy_vhost(domain_name):
             except:
                 pass
         CPNLogFileWriter.writeToFile('[panelAccess.ols_proxy] write vhost.conf: {}'.format(e))
-        return False, 'Could not write vhost config: {}'.format(e)
+        return False, 'Could not write vhost config.'
 
     # Add virtualHost + map to httpd_config.conf (idempotent)
     # Check if file exists using ProcessUtilities (runs with proper permissions)
@@ -255,7 +261,7 @@ def setup_panel_proxy_vhost(domain_name):
             CPNLogFileWriter.writeToFile('[panelAccess.ols_proxy] safeModifyHttpdConfig failed: {}'.format(error_msg))
             return False, error_msg
     except Exception as e:
-        error_msg = 'Error calling safeModifyHttpdConfig: {}'.format(str(e))
+        error_msg = 'Error calling safeModifyHttpdConfig.'
         CPNLogFileWriter.writeToFile('[panelAccess.ols_proxy] {}'.format(error_msg))
         return False, error_msg
 

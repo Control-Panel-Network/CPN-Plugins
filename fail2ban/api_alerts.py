@@ -107,12 +107,7 @@ def api_ban_alert_ips(request):
                     pass
             else:
                 error_id = str(uuid.uuid4())[:12]
-                logger.error(
-                    'alert ban failed error_id=%s ip=%s detail=%s',
-                    error_id,
-                    ip,
-                    result.get('error') or result,
-                )
+                logger.error('alert ban failed error_id=%s', error_id)
                 result = dict(result)
                 result['error_id'] = error_id
             results.append({'ip': ip, 'result': result})

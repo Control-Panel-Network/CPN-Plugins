@@ -1,3 +1,4 @@
+import ipaddress
 import subprocess
 import json
 import re
@@ -79,24 +80,18 @@ class Fail2banManager:
             return {
                 'success': False,
                 'stdout': '',
-                'stderr': str(e),
+                'stderr': 'The operation could not be completed.',
                 'returncode': -1
             }
 
     def is_safe_jail_name(self, jail):
         """Reject jail names that could confuse fail2ban-client or contain unsafe characters."""
-        if not jail or not isinstance(jail, str):
-            return False
-        jail = jail.strip()
-        if len(jail) > JAIL_NAME_MAX_LEN or len(jail) < 1:
-            return False
-        if not JAIL_NAME_PATTERN.match(jail):
-            return False
-        status = self.get_status()
-        if status.get('running') and status.get('jails'):
-            if jail not in status['jails']:
-                return False
-        return True
+        return self._active_jail(jail) is not None
+
+    def _active_jail(self, requested):
+        if not isinstance(requested, str) or not re.fullmatch(r'[A-Za-z0-9_][A-Za-z0-9_.-]{0,127}', requested):
+            return None
+        return next((name for name in self.get_status().get('jails', []) if name == requested), None)
     
     def get_status(self):
         """Get fail2ban service status"""
@@ -651,7 +646,7 @@ class Fail2banManager:
                             return {'success': False, 'error': err}
                 except Exception as helper_exc:
                     if not (os.access(self.config_file, os.W_OK) or not os.path.exists(self.config_file)):
-                        return {'success': False, 'error': str(helper_exc)}
+                        return {'success': False, 'error': 'The operation could not be completed.'}
 
             if not wrote:
                 if os.path.exists(self.config_file):
@@ -676,7 +671,7 @@ class Fail2banManager:
                 self.restart_service()
             return {'success': True, 'data': cleaned, 'message': 'Whitelist updated (%d IPs)' % len(cleaned)}
         except Exception as e:
-            return {'success': False, 'error': str(e)}
+            return {'success': False, 'error': 'The operation could not be completed.'}
 
     def add_to_whitelist(self, ip, label='', sync_firewall=True, restart=True):
         """Add IP/CIDR to fail2ban ignoreip and optionally firewall SSH trusted list."""
@@ -702,7 +697,7 @@ class Fail2banManager:
                     firewall_msg = str(msg)
                 except Exception as e:
                     firewall_ok = False
-                    firewall_msg = str(e)
+                    firewall_msg = 'The operation could not be completed.'
 
             try:
                 self._append_plugin_whitelist_text(token)
@@ -717,7 +712,7 @@ class Fail2banManager:
                 'firewall_detail': firewall_msg,
             }
         except Exception as e:
-            return {'success': False, 'error': str(e)}
+            return {'success': False, 'error': 'The operation could not be completed.'}
 
     def remove_from_whitelist(self, ip, sync_firewall=True, restart=True, remove_fail2ban=True):
         """Remove IP/CIDR from fail2ban ignoreip and/or firewall SSH trusted list."""
@@ -753,7 +748,7 @@ class Fail2banManager:
                 'removed_firewall': bool(sync_firewall and '/' not in token),
             }
         except Exception as e:
-            return {'success': False, 'error': str(e)}
+            return {'success': False, 'error': 'The operation could not be completed.'}
 
     def add_many_to_whitelist(self, ips, label='', sync_firewall=True):
         """Bulk-add many IPs (one restart)."""
@@ -839,8 +834,8 @@ class Fail2banManager:
         try:
             if not self.is_valid_ip(ip):
                 return {'success': False, 'error': 'Invalid IP address format'}
-            
-            rich_rule = 'rule family=ipv4 source address=%s drop' % ip
+            address = ipaddress.ip_address(ip.strip())
+            rich_rule = 'rule family=ipv%s source address=%s drop' % (address.version, address)
             result = self.run_command([
                 self.firewall_cmd, '--permanent', '--add-rich-rule', rich_rule
             ])
@@ -855,12 +850,15 @@ class Fail2banManager:
             
             return {'success': True, 'message': f'IP {ip} added to blacklist'}
         except Exception as e:
-            return {'success': False, 'error': str(e)}
+            return {'success': False, 'error': 'The operation could not be completed.'}
     
     def remove_from_blacklist(self, ip):
         """Remove IP from blacklist"""
         try:
-            rich_rule = 'rule family=ipv4 source address=%s drop' % ip
+            if not self.is_valid_ip(ip):
+                return {'success': False, 'error': 'Invalid IP address format'}
+            address = ipaddress.ip_address(ip.strip())
+            rich_rule = 'rule family=ipv%s source address=%s drop' % (address.version, address)
             result = self.run_command([
                 self.firewall_cmd, '--permanent', '--remove-rich-rule', rich_rule
             ])
@@ -875,7 +873,7 @@ class Fail2banManager:
             
             return {'success': True, 'message': f'IP {ip} removed from blacklist'}
         except Exception as e:
-            return {'success': False, 'error': str(e)}
+            return {'success': False, 'error': 'The operation could not be completed.'}
     
     def ban_ip(self, ip, jail='sshd'):
         """Ban an IP address in fail2ban (temporary per jail bantime)."""
@@ -885,17 +883,18 @@ class Fail2banManager:
             if self._is_protected_ip(ip):
                 return {'success': False, 'error': 'Refusing to ban protected or private IP'}
             
-            if not self.is_safe_jail_name(jail):
+            jail = self._active_jail(jail)
+            if jail is None:
                 return {'success': False, 'error': 'Invalid or unknown jail name'}
             
-            result = self.run_command([self.fail2ban_cmd, 'set', jail, 'banip', ip])
+            result = self.run_command([self.fail2ban_cmd, 'set', jail, 'banip', str(ipaddress.ip_address(ip.strip()))])
             
             if not result['success']:
                 return {'success': False, 'error': f'Failed to ban IP: {result["stderr"]}'}
             
             return {'success': True, 'message': f'IP {ip} banned from {jail}'}
         except Exception as e:
-            return {'success': False, 'error': str(e)}
+            return {'success': False, 'error': 'The operation could not be completed.'}
 
     def _is_protected_ip(self, ip):
         """Block bans of private/loopback/link-local and this server's addresses."""
@@ -944,7 +943,7 @@ class Fail2banManager:
             from plogical.firewallUtilities import FirewallUtilities
             fw_ok, fw_msg = FirewallUtilities.blockIP(ip, reason)
         except Exception as e:
-            fw_msg = str(e)
+            fw_msg = 'The operation could not be completed.'
 
         ok = bool(f2b.get('success')) or bool(fw_ok)
         return {
@@ -964,17 +963,18 @@ class Fail2banManager:
             if not self.is_valid_ip(ip):
                 return {'success': False, 'error': 'Invalid IP address format'}
             
-            if not self.is_safe_jail_name(jail):
+            jail = self._active_jail(jail)
+            if jail is None:
                 return {'success': False, 'error': 'Invalid or unknown jail name'}
             
-            result = self.run_command([self.fail2ban_cmd, 'set', jail, 'unbanip', ip])
+            result = self.run_command([self.fail2ban_cmd, 'set', jail, 'unbanip', str(ipaddress.ip_address(ip.strip()))])
             
             if not result['success']:
                 return {'success': False, 'error': f'Failed to unban IP: {result["stderr"]}'}
             
             return {'success': True, 'message': f'IP {ip} unbanned from {jail}'}
         except Exception as e:
-            return {'success': False, 'error': str(e)}
+            return {'success': False, 'error': 'The operation could not be completed.'}
 
     def unban_firewall_ip(self, ip):
         """Remove a permanent CPN / firewalld ban for an IP."""
@@ -987,7 +987,7 @@ class Fail2banManager:
                 from plogical.firewallUtilities import FirewallUtilities
                 fw_ok, fw_msg = FirewallUtilities.unblockIP(ip)
             except Exception as e:
-                fw_msg = str(e)
+                fw_msg = 'The operation could not be completed.'
             # Also deactivate BannedIP row when present
             try:
                 from firewall.models import BannedIP as FirewallBannedIP
@@ -1011,7 +1011,7 @@ class Fail2banManager:
                 'error': None if fw_ok else (fw_msg or 'Firewall unban failed'),
             }
         except Exception as e:
-            return {'success': False, 'error': str(e)}
+            return {'success': False, 'error': 'The operation could not be completed.'}
 
     def manage_unban(self, ip, jail='sshd', unban_fail2ban=True, unban_firewall=False):
         """Unban from fail2ban and/or firewall layers (used by Manage modal)."""
@@ -1056,7 +1056,7 @@ class Fail2banManager:
             
             return {'success': True, 'message': 'Fail2ban service restarted successfully'}
         except Exception as e:
-            return {'success': False, 'error': str(e)}
+            return {'success': False, 'error': 'The operation could not be completed.'}
     
     def get_logs(self, lines=100):
         """Get recent lines from /var/log/fail2ban.log (via allowlisted sudo helper)."""
@@ -1119,13 +1119,14 @@ class Fail2banManager:
                 return {'success': True, 'message': 'fail2ban.log cleared'}
             return {'success': False, 'error': 'Clear helper not available'}
         except Exception as e:
-            return {'success': False, 'error': str(e)[:300]}
+            return {'success': False, 'error': 'The operation could not be completed.'}
     
     def is_valid_ip(self, ip):
         """Validate IP address format"""
-        import ipaddress
         try:
-            ipaddress.ip_address((ip or '').strip())
+            if not isinstance(ip, str) or '%' in ip:
+                return False
+            ipaddress.ip_address(ip.strip())
             return True
         except ValueError:
             return False

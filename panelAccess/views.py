@@ -134,7 +134,7 @@ def save_origins(request):
         except (OSError, IOError) as e:
             return JsonResponse({
                 'save': 0,
-                'error_message': _('Could not write config file: %s') % str(e),
+                'error_message': _('Could not write config file.'),
             })
 
         message = _('Custom domains saved. Restart the CPN backend (e.g. systemctl restart lscpd) for CSRF to take effect.')
@@ -161,7 +161,7 @@ def save_origins(request):
                             proxy_results.append({'domain': domain, 'success': ok, 'message': msg})
                         except Exception as e:
                             CPNLogFileWriter.writeToFile(f"Panel Access: Error processing origin {origin}: {str(e)}")
-                            proxy_results.append({'domain': origin, 'success': False, 'message': f'Error: {str(e)}'})
+                            proxy_results.append({'domain': origin, 'success': False, 'message': 'Error: The operation could not be completed.'})
                 except Exception as e:
                     CPNLogFileWriter.writeToFile(f"Panel Access: Error in OLS proxy setup: {str(e)}")
                     # Don't fail the entire save if OLS setup fails
@@ -173,14 +173,12 @@ def save_origins(request):
 
         # Restart lscpd so Django loads the new CSRF origins
         restart_ok = False
-        restart_error = None
         try:
             # Use ProcessUtilities like RestartCPN does
             command = 'systemctl restart lscpd'
             ProcessUtilities.popenExecutioner(command)
             restart_ok = True
         except Exception as e:
-            restart_error = str(e)
             CPNLogFileWriter.writeToFile(f"Panel Access: Failed to restart lscpd: {str(e)}")
 
         if restart_ok:
@@ -189,8 +187,6 @@ def save_origins(request):
                 message = message + ' ' + ' '.join('{}: {}.'.format(r['domain'], r['message']) for r in proxy_results)
         else:
             message = _('Custom domains saved. Restart the CPN backend manually (systemctl restart lscpd) for CSRF to take effect.')
-            if restart_error:
-                message = message + ' ' + _('Restart failed: %s') % restart_error
             if proxy_results:
                 message = message + ' ' + ' '.join('{}: {}.'.format(r['domain'], r['message']) for r in proxy_results)
 
@@ -206,7 +202,7 @@ def save_origins(request):
         CPNLogFileWriter.writeToFile(f"Panel Access: Traceback: {traceback.format_exc()}")
         return JsonResponse({
             'save': 0,
-            'error_message': _('An error occurred while saving: %s') % str(e),
+            'error_message': _('An error occurred while saving.'),
         }, status=500)
 
 

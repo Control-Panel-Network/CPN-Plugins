@@ -74,7 +74,7 @@ def api_toggle(request):
             logging.writeToFile('snappymailWebmail api_toggle: %s' % str(exc))
         except Exception:
             pass
-        return JsonResponse({'success': False, 'error': str(exc)}, status=500)
+        return JsonResponse({'success': False, 'error': 'The operation could not be completed.'}, status=500)
 
 
 @cpn_login_required
@@ -84,4 +84,4 @@ def api_status(request):
     try:
         return JsonResponse({'success': True, 'status': utils.get_status(request)})
     except Exception as exc:
-        return JsonResponse({'success': False, 'error': str(exc)}, status=500)
+        return JsonResponse({'success': False, 'error': 'The operation could not be completed.'}, status=500)

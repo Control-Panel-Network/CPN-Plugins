@@ -137,7 +137,7 @@ def cpn_login_required(view_func):
                 from loginSystem.views import loadLoginPage
                 return redirect(loadLoginPage)
             except:
-                return HttpResponse(f"<div style='padding: 20px;'><h2>Login Error</h2><p>An error occurred while checking login status.</p><p>Error: {str(login_error)}</p></div>")
+                return HttpResponse("<div style='padding: 20px;'><h2>Login Error</h2><p>An error occurred while checking login status.</p></div>")
     return _wrapped_view
 
 
@@ -601,7 +601,7 @@ def unified_verification_required(view_func):
                     import traceback
                     error_trace = traceback.format_exc()
                     logging.writeToFile(f"Contabo Auto Snapshot: Render traceback: {error_trace}")
-                    return HttpResponse(f"<div style='padding: 20px;'><h2>Subscription Required</h2><p>This plugin requires a premium subscription. Please subscribe to access this plugin.</p><p>Error: {str(render_error)}</p><pre>{error_trace}</pre></div>")
+                    return HttpResponse("<div style='padding: 20px;'><h2>Subscription Required</h2><p>This plugin requires a premium subscription. Please subscribe to access this plugin.</p></div>")
             
             # User has access - store how they got it (template hides payment UI when whitelisted)
             if has_access and verification_result:
@@ -615,7 +615,7 @@ def unified_verification_required(view_func):
                 import traceback
                 error_trace = traceback.format_exc()
                 logging.writeToFile(f"Contabo Auto Snapshot: View traceback: {error_trace}")
-                return HttpResponse(f"<div style='padding: 20px;'><h2>Plugin Error</h2><p>An error occurred while loading the plugin settings.</p><p>Error: {str(view_error)}</p><pre>{error_trace}</pre></div>")
+                return HttpResponse("<div style='padding: 20px;'><h2>Plugin Error</h2><p>An error occurred while loading the plugin settings.</p></div>")
         except Exception as decorator_error:
             # Catch any error in the decorator itself
             logging.writeToFile(f"Contabo Auto Snapshot: Error in decorator: {str(decorator_error)}")
@@ -623,7 +623,7 @@ def unified_verification_required(view_func):
             error_trace = traceback.format_exc()
             logging.writeToFile(f"Contabo Auto Snapshot: Decorator traceback: {error_trace}")
             # Return a simple error page - don't try to render template if decorator failed
-            return HttpResponse(f"<div style='padding: 20px;'><h2>Plugin Error</h2><p>An error occurred in the verification system.</p><p>Error: {str(decorator_error)}</p><pre>{error_trace}</pre></div>")
+            return HttpResponse("<div style='padding: 20px;'><h2>Plugin Error</h2><p>An error occurred in the verification system.</p></div>")
     
     return _wrapped_view
 
@@ -641,7 +641,7 @@ def main_view(request):
         return redirect('contaboAutoSnapshot:settings')
     except Exception as e:
         logging.writeToFile(f"Contabo Auto Snapshot plugin error: {str(e)}")
-        return HttpResponse(f"<div>Plugin Error: {str(e)}</div>")
+        return HttpResponse("<div>Plugin Error: The operation could not be completed.</div>")
 
 
 @cpn_login_required
@@ -673,7 +673,7 @@ def settings_view(request):
                 migrate_trace = traceback.format_exc()
                 logging.writeToFile(f"Contabo Auto Snapshot migration traceback: {migrate_trace}")
                 # Return error page if database is not ready
-                return HttpResponse(f"<div style='padding: 20px;'><h2>Database Error</h2><p>The plugin database tables need to be created. Please run migrations or reinstall the plugin.</p><p>Error: {str(db_error)}</p><pre>{error_trace}</pre></div>")
+                return HttpResponse("<div style='padding: 20px;'><h2>Database Error</h2><p>The plugin database tables need to be created. Please run migrations or reinstall the plugin.</p></div>")
         
         try:
             schedules = SnapshotSchedule.objects.all().order_by('name')
@@ -715,14 +715,14 @@ def settings_view(request):
             render_trace = traceback.format_exc()
             logging.writeToFile(f"Contabo Auto Snapshot: Render traceback: {render_trace}")
             # Return a simple HTML page instead
-            return HttpResponse(f"<div style='padding: 20px;'><h2>Auto Snapshot for Contabo</h2><p>Settings page is loading...</p><p>If you see this message, there may be a template issue.</p><p>Error: {str(render_error)}</p></div>")
+            return HttpResponse("<div style='padding: 20px;'><h2>Auto Snapshot for Contabo</h2><p>Settings page is loading...</p><p>If you see this message, there may be a template issue.</p></div>")
         
     except Exception as e:
         logging.writeToFile(f"Contabo Auto Snapshot settings error: {str(e)}")
         import traceback
         error_trace = traceback.format_exc()
         logging.writeToFile(f"Contabo Auto Snapshot traceback: {error_trace}")
-        return HttpResponse(f"<div style='padding: 20px;'><h2>Settings Error</h2><p>{str(e)}</p><pre>{error_trace}</pre></div>")
+        return HttpResponse("<div style='padding: 20px;'><h2>Settings Error</h2><p>The operation could not be completed.</p></div>")
 
 
 @cpn_login_required
@@ -793,7 +793,7 @@ def activate_key(request):
             'has_access': False,
             'error_message': 'Unable to activate. Please try again later.',
             'message': 'Unable to activate. Please try again later.',
-            'error': str(e),
+            'error': 'The operation could not be completed.',
         }, status=500)
     except Exception as e:
         logging.writeToFile(f"Error activating key: {str(e)}")
@@ -806,7 +806,7 @@ def activate_key(request):
             'has_access': False,
             'error_message': 'Error activating access',
             'message': 'Error activating access',
-            'error': str(e),
+            'error': 'The operation could not be completed.',
         }, status=500)
 
 
@@ -835,7 +835,7 @@ def add_schedule(request):
             
     except Exception as e:
         logging.writeToFile(f"Error adding schedule: {str(e)}")
-        return JsonResponse({'success': False, 'error': str(e)}, status=500)
+        return JsonResponse({'success': False, 'error': 'The operation could not be completed.'}, status=500)
 
 
 @cpn_login_required
@@ -878,7 +878,7 @@ def edit_schedule(request, schedule_id):
             
     except Exception as e:
         logging.writeToFile(f"Error editing schedule: {str(e)}")
-        return JsonResponse({'success': False, 'error': str(e)}, status=500)
+        return JsonResponse({'success': False, 'error': 'The operation could not be completed.'}, status=500)
 
 
 @cpn_login_required
@@ -896,7 +896,7 @@ def delete_schedule(request, schedule_id):
         
     except Exception as e:
         logging.writeToFile(f"Error deleting schedule: {str(e)}")
-        return JsonResponse({'success': False, 'error': str(e)}, status=500)
+        return JsonResponse({'success': False, 'error': 'The operation could not be completed.'}, status=500)
 
 
 @cpn_login_required
@@ -920,7 +920,7 @@ def toggle_schedule(request, schedule_id):
         
     except Exception as e:
         logging.writeToFile(f"Error toggling schedule: {str(e)}")
-        return JsonResponse({'success': False, 'error': str(e)}, status=500)
+        return JsonResponse({'success': False, 'error': 'The operation could not be completed.'}, status=500)
 
 
 @cpn_login_required
@@ -978,7 +978,7 @@ def create_snapshot(request):
             
     except Exception as e:
         logging.writeToFile(f"Error creating snapshot: {str(e)}")
-        return JsonResponse({'success': False, 'error': str(e)}, status=500)
+        return JsonResponse({'success': False, 'error': 'The operation could not be completed.'}, status=500)
 
 
 @cpn_login_required
@@ -1003,7 +1003,7 @@ def snapshot_history(request):
         
     except Exception as e:
         logging.writeToFile(f"Error viewing snapshot history: {str(e)}")
-        return HttpResponse(f"<div>History Error: {str(e)}</div>")
+        return HttpResponse("<div>History Error: The operation could not be completed.</div>")
 
 
 @cpn_login_required
@@ -1032,7 +1032,7 @@ def delete_snapshot(request, snapshot_id):
         
     except Exception as e:
         logging.writeToFile(f"Error deleting snapshot: {str(e)}")
-        return JsonResponse({'success': False, 'error': str(e)}, status=500)
+        return JsonResponse({'success': False, 'error': 'The operation could not be completed.'}, status=500)
 
 
 @cpn_login_required
@@ -1056,7 +1056,7 @@ def api_schedules(request):
         
     except Exception as e:
         logging.writeToFile(f"Error in api_schedules: {str(e)}")
-        return JsonResponse({'success': False, 'error': str(e)}, status=500)
+        return JsonResponse({'success': False, 'error': 'The operation could not be completed.'}, status=500)
 
 
 @cpn_login_required
@@ -1083,7 +1083,7 @@ def api_snapshots(request):
         
     except Exception as e:
         logging.writeToFile(f"Error in api_snapshots: {str(e)}")
-        return JsonResponse({'success': False, 'error': str(e)}, status=500)
+        return JsonResponse({'success': False, 'error': 'The operation could not be completed.'}, status=500)
 
 
 @cpn_login_required
@@ -1117,7 +1117,7 @@ def test_connection(request):
             except Exception as e:
                 return JsonResponse({
                     'success': False,
-                    'message': f'Error testing connection: {str(e)}'
+                    'message': 'Error testing connection: The operation could not be completed.'
                 }, status=500)
         else:
             return JsonResponse({
@@ -1129,7 +1129,7 @@ def test_connection(request):
         logging.writeToFile(f"Error testing connection: {str(e)}")
         return JsonResponse({
             'success': False,
-            'message': f'Error: {str(e)}'
+            'message': 'Error: The operation could not be completed.'
         }, status=500)
 
 
@@ -1163,7 +1163,7 @@ def save_config(request):
                         msg = result.get('message', msg)
                 except Exception as te:
                     logging.writeToFile(f"Contabo API test after save: {str(te)}")
-                    msg = f'Saved. API test failed: {str(te)}'
+                    msg = 'Saved. API test failed: The operation could not be completed.'
             return JsonResponse({'success': True, 'message': msg})
         else:
             errors = {field: errors[0] for field, errors in form.errors.items()}
@@ -1171,4 +1171,4 @@ def save_config(request):
             
     except Exception as e:
         logging.writeToFile(f"Error saving config: {str(e)}")
-        return JsonResponse({'success': False, 'error': str(e)}, status=500)
+        return JsonResponse({'success': False, 'error': 'The operation could not be completed.'}, status=500)

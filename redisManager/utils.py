@@ -60,7 +60,7 @@ def run_cmd(command, timeout=10):
     except subprocess.TimeoutExpired:
         return False, 'Command timed out'
     except Exception as e:
-        return False, str(e)
+        return False, 'The operation could not be completed.'
 
 
 def get_service_status():
@@ -114,14 +114,32 @@ def redis_flush_all():
     return False, out or 'Flush failed.'
 
 
+def _approved_config(value):
+    if not value or not os.path.isabs(value):
+        return None
+    # A running service may use a nonstandard path. Trust its reported config,
+    # not an arbitrary panel path or a symlink out of a standard config dir.
+    info, _ = get_redis_info()
+    candidates = list(REDIS_CONF_PATHS)
+    for line in (info or '').splitlines():
+        if line.startswith('config_file:'):
+            candidates.append(line.partition(':')[2].strip())
+    for candidate in candidates:
+        if (candidate == os.path.normpath(value) and candidate.endswith('.conf')
+                and os.path.realpath(candidate) == candidate):
+            return candidate
+    return None
+
+
 def get_custom_config_path():
     """Return user-set config path if set and file exists, else None."""
     try:
         if os.path.isfile(REDIS_CUSTOM_PATH_FILE):
             with open(REDIS_CUSTOM_PATH_FILE, 'r') as f:
                 path = (f.read() or '').strip()
-            if path and os.path.isfile(path):
-                return path
+            approved = _approved_config(path)
+            if approved and os.path.isfile(approved):
+                return approved
     except (IOError, OSError):
         pass
     return None
@@ -132,8 +150,9 @@ def set_custom_config_path(path):
     path = (path or '').strip()
     try:
         if path:
-            if not os.path.isfile(path):
-                return False, 'File does not exist: %s' % path
+            path = _approved_config(path)
+            if not path or not os.path.isfile(path):
+                return False, 'Select an installed or active Redis configuration file.'
             dirname = os.path.dirname(REDIS_CUSTOM_PATH_FILE)
             if dirname and not os.path.isdir(dirname):
                 os.makedirs(dirname, mode=0o700)
@@ -144,7 +163,7 @@ def set_custom_config_path(path):
                 os.remove(REDIS_CUSTOM_PATH_FILE)
         return True, 'Config path saved.' if path else 'Config path cleared.'
     except (IOError, OSError) as e:
-        return False, str(e)
+        return False, 'The operation could not be completed.'
 
 
 def _config_path_from_cmdline(cmdline_str):
@@ -289,36 +308,24 @@ def get_paths_tried_for_message():
     return paths
 
 
-# Allowed prefixes for config path when fixing permissions (realpath must start with one)
-REDIS_CONF_ALLOWED_PREFIXES = ('/etc/', '/usr/local/', '/opt/', '/var/')
-
-
 def fix_redis_config_permissions(path):
-    """Make redis.conf readable by the panel. path must be under allowed prefixes. Returns (success, message)."""
-    path = (path or '').strip()
-    if not path:
-        return False, 'No path specified.'
-    if not os.path.isfile(path):
-        return False, 'File does not exist: %s' % path
+    """Grant only the panel account read access; preserve Redis ownership and modes."""
+    real = _approved_config(path)
+    if not real or not os.path.isfile(real):
+        return False, 'Select an installed or active Redis configuration file.'
     try:
-        real = os.path.realpath(path)
-    except (OSError, IOError):
-        real = path
-    if not real.endswith('.conf'):
-        return False, 'Path must be a .conf file.'
-    if not any(real.startswith(prefix) for prefix in REDIS_CONF_ALLOWED_PREFIXES):
-        return False, 'Path not in an allowed directory (etc, usr/local, opt, var).'
-    try:
-        os.chmod(real, 0o644)
-    except (OSError, IOError) as e:
-        return False, 'Could not chmod file: %s' % str(e)
-    parent = os.path.dirname(real)
-    if parent and os.path.isdir(parent):
-        try:
-            os.chmod(parent, 0o755)
-        except (OSError, IOError):
-            pass
-    return True, 'Permissions set to 644. Reload the page to read the config.'
+        import pwd
+        account = pwd.getpwnam('cpn')
+        # Grant traversal, never listing access, only on the dedicated config parent.
+        parent = os.path.dirname(real)
+        if os.path.basename(parent) == 'redis':
+            subprocess.run(['setfacl', '-m', 'u:%d:--x' % account.pw_uid, '--', parent],
+                           check=True, timeout=10, capture_output=True)
+        subprocess.run(['setfacl', '-m', 'u:%d:r--' % account.pw_uid, '--', real],
+                       check=True, timeout=10, capture_output=True)
+    except (KeyError, OSError, subprocess.SubprocessError):
+        return False, 'Cannot grant panel read access. Verify the panel account and POSIX ACL support.'
+    return True, 'Panel read access granted.'
 
 
 def _parse_redis_conf(path):
@@ -428,7 +435,7 @@ def save_redis_config(settings_dict):
         with open(path, 'r') as f:
             lines = f.readlines()
     except (IOError, OSError) as e:
-        return False, 'Cannot read config: %s' % str(e)
+        return False, 'Cannot read config.'
     # Build set of keys we're updating
     updates = {}
     for key in EDITABLE_CONFIG:
@@ -472,5 +479,5 @@ def save_redis_config(settings_dict):
         with open(path, 'w') as f:
             f.writelines(new_lines)
     except (IOError, OSError) as e:
-        return False, 'Cannot write config: %s' % str(e)
+        return False, 'Cannot write config.'
     return True, 'Settings saved. Restart Redis for changes to take effect.'

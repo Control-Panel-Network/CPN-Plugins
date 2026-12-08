@@ -15,11 +15,7 @@ logger = pylogging.getLogger('fail2ban_plugin')
 
 def _fail2ban_log_exception(request, exc, error_id):
     logger.error(
-        'fail2ban_plugin error_id=%s path=%s: %s',
-        error_id,
-        getattr(request, 'path', ''),
-        str(exc),
-        exc_info=True,
+        'fail2ban_plugin error_id=%s kind=%s', error_id, type(exc).__name__,
     )
 
 

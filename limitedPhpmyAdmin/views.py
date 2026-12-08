@@ -407,7 +407,7 @@ def api_create_grant(request):
     except RuntimeError as exc:
         mysql_grant.drop_mysql_user(mysql_user)
         logging.writeToFile('limitedPhpmyAdmin api_create_grant: %s' % str(exc))
-        return _json({'success': False, 'error': str(exc)}, 500)
+        return _json({'success': False, 'error': 'Could not protect the grant credentials.'}, 500)
     except Exception as exc:
         mysql_grant.drop_mysql_user(mysql_user)
         logging.writeToFile('limitedPhpmyAdmin api_create_grant save: %s' % str(exc))

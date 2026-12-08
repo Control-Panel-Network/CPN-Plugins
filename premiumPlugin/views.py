@@ -509,7 +509,7 @@ def unified_verification_required(view_func):
             return view_func(request, *args, **kwargs)
         except Exception as e:
             logging.writeToFile(f"Premium Plugin: Decorator error: {str(e)}")
-            return HttpResponse(f"<div style='padding: 20px;'><h2>Plugin Error</h2><p>{str(e)}</p></div>")
+            return HttpResponse("<div style='padding: 20px;'><h2>Plugin Error</h2><p>The operation could not be completed.</p></div>")
     return _wrapped_view
 
 
@@ -531,7 +531,7 @@ def settings_view(request):
             call_command('migrate', 'premiumPlugin', verbosity=0, interactive=False)
             config = PremiumPluginConfig.get_config()
         except Exception as e:
-            return HttpResponse(f"<div style='padding: 20px;'><h2>Database Error</h2><p>{str(e)}</p></div>")
+            return HttpResponse("<div style='padding: 20px;'><h2>Database Error</h2><p>The operation could not be completed.</p></div>")
 
     access_via = request.session.get('premium_plugin_access_via', '')
     show_payment_ui = access_via not in ('plugin_grant', 'activation_key', 'entitlement')
@@ -614,8 +614,8 @@ def activate_key(request):
             'status': 0,
             'success': False,
             'has_access': False,
-            'error_message': str(e),
-            'message': str(e),
+            'error_message': 'The operation could not be completed.',
+            'message': 'The operation could not be completed.',
         }, status=500)
 
 
@@ -632,7 +632,7 @@ def save_payment_method(request):
         config.save(update_fields=['payment_method', 'updated_at'])
         return JsonResponse({'success': True, 'message': 'Payment method saved'})
     except Exception as e:
-        return JsonResponse({'success': False, 'message': str(e)}, status=500)
+        return JsonResponse({'success': False, 'message': 'The operation could not be completed.'}, status=500)
 
 
 @cpn_login_required

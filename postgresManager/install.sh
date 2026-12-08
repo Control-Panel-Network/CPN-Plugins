@@ -33,11 +33,11 @@ install_packages() {
     log "Installing PostgreSQL packages..."
     case "$pm" in
         dnf|yum)
-            "$pm" install -y postgresql-server postgresql-contrib
+            "$pm" install -y postgresql-server postgresql-contrib python3-cryptography
             ;;
         apt)
             apt-get update
-            DEBIAN_FRONTEND=noninteractive apt-get install -y postgresql postgresql-contrib
+            DEBIAN_FRONTEND=noninteractive apt-get install -y postgresql postgresql-contrib python3-cryptography
             ;;
     esac
 }
@@ -165,19 +165,13 @@ PY
 ensure_admin_role() {
     log "Creating dedicated PostgreSQL admin role..."
     install -d -m 700 "$STATE_DIR"
-    if [ ! -f "$PASSWORD_FILE" ]; then
-        openssl rand -base64 32 | tr -d '\n' > "$PASSWORD_FILE"
-        printf '\n' >> "$PASSWORD_FILE"
-        chmod 600 "$PASSWORD_FILE"
-    fi
-    local pass
-    pass="$(cat "$PASSWORD_FILE")"
-    local escaped
-    escaped="${pass//\'/\'\'}"
-    runuser -u postgres -- psql -v ON_ERROR_STOP=1 -c "DO \$\$ BEGIN IF NOT EXISTS (SELECT FROM pg_roles WHERE rolname = '${ADMIN_ROLE}') THEN CREATE ROLE ${ADMIN_ROLE} WITH LOGIN SUPERUSER CREATEDB CREATEROLE PASSWORD '${escaped}'; ELSE ALTER ROLE ${ADMIN_ROLE} WITH LOGIN SUPERUSER CREATEDB CREATEROLE PASSWORD '${escaped}'; END IF; END \$\$;"
-    if ! runuser -u postgres -- psql -Atqc "SELECT 1 FROM pg_database WHERE datname='${ADMIN_DB}'" | grep -q 1; then
-        runuser -u postgres -- createdb -O "$ADMIN_ROLE" "$ADMIN_DB"
-    fi
+    # Use the same credential migration and stdin-only SQL as the panel.
+    PYTHONPATH="$(dirname "$DEST")" python3 - <<'PY'
+from postgresManager.utils import ensure_admin_credentials
+ok, _ = ensure_admin_credentials()
+if not ok:
+    raise SystemExit("Unable to initialize the PostgreSQL admin role.")
+PY
 }
 
 install_adminer() {
@@ -329,9 +323,9 @@ main() {
     init_postgresql
     ensure_local_bind
     ensure_local_password_auth
+    copy_plugin
     ensure_admin_role
     install_adminer
-    copy_plugin
     patch_installed_apps
     patch_plugin_urls_fallback
     patch_panel_vhosts

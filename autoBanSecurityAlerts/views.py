@@ -559,7 +559,7 @@ def unified_verification_required(view_func):
             return view_func(request, *args, **kwargs)
         except Exception as e:
             logging.writeToFile(f"Auto Ban Plugin: Decorator error: {str(e)}")
-            return HttpResponse(f"<div style='padding: 20px;'><h2>Plugin Error</h2><p>{str(e)}</p></div>")
+            return HttpResponse("<div style='padding: 20px;'><h2>Plugin Error</h2><p>The operation could not be completed.</p></div>")
     return _wrapped_view
 
 
@@ -653,7 +653,7 @@ def settings_view(request):
             config = AutoBanConfig.get_config()
             ensure_machine_ip_whitelisted()
         except Exception as e:
-            return HttpResponse(f"<div style='padding: 20px;'><h2>Database Error</h2><p>{str(e)}</p></div>")
+            return HttpResponse("<div style='padding: 20px;'><h2>Database Error</h2><p>The operation could not be completed.</p></div>")
 
     # Ensure machine IP is whitelisted
     ensure_machine_ip_whitelisted()
@@ -810,7 +810,7 @@ def update_config(request):
         return JsonResponse({'status': 1, 'message': 'Configuration updated successfully'})
     except Exception as e:
         logging.writeToFile(f"Auto Ban Plugin: Error updating config: {str(e)}")
-        return JsonResponse({'status': 0, 'error_message': str(e)})
+        return JsonResponse({'status': 0, 'error_message': 'The operation could not be completed.'})
 
 
 @cpn_login_required
@@ -848,7 +848,7 @@ def add_whitelist_ip(request):
         return JsonResponse({'status': 1, 'message': 'IP address added to whitelist'})
     except Exception as e:
         logging.writeToFile(f"Auto Ban Plugin: Error adding whitelist IP: {str(e)}")
-        return JsonResponse({'status': 0, 'error_message': str(e)})
+        return JsonResponse({'status': 0, 'error_message': 'The operation could not be completed.'})
 
 
 @cpn_login_required
@@ -876,7 +876,7 @@ def remove_whitelist_ip(request):
         return JsonResponse({'status': 1, 'message': 'IP address removed from whitelist'})
     except Exception as e:
         logging.writeToFile(f"Auto Ban Plugin: Error removing whitelist IP: {str(e)}")
-        return JsonResponse({'status': 0, 'error_message': str(e)})
+        return JsonResponse({'status': 0, 'error_message': 'The operation could not be completed.'})
 
 
 @cpn_login_required
@@ -992,7 +992,7 @@ def activate_key(request):
             })
     except Exception as e:
         logging.writeToFile(f"Auto Ban Plugin: Activation key error: {str(e)}")
-        return JsonResponse({'status': 0, 'error_message': str(e)})
+        return JsonResponse({'status': 0, 'error_message': 'The operation could not be completed.'})
 
 
 def auto_ban_ip(ip_address, alert_type='', reason=''):
@@ -1232,9 +1232,13 @@ def start_monitoring_thread():
         # Cross-worker lock so only one LSCPD worker owns the monitor.
         lock_path = '/tmp/cpn-autoban-monitor.lock'
         try:
-            lock_fd = os.open(lock_path, os.O_CREAT | os.O_RDWR, 0o644)
+            lock_fd = os.open(lock_path, os.O_CREAT | os.O_NOFOLLOW | os.O_RDWR, 0o600)
             import fcntl
-            fcntl.flock(lock_fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
+            try:
+                fcntl.flock(lock_fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
+            except OSError:
+                os.close(lock_fd)
+                raise
         except (OSError, IOError):
             return
         _monitoring_thread = threading.Thread(target=monitoring_worker, daemon=True)

@@ -86,7 +86,7 @@ def run_cmd(command, timeout=10):
     except FileNotFoundError:
         return False, 'Command not found'
     except Exception as e:
-        return False, str(e)
+        return False, 'The operation could not be completed.'
 
 
 def get_service_status():
@@ -195,7 +195,7 @@ def send_memcache_command(command, host=None, port=None, timeout=5):
     except ConnectionRefusedError:
         return False, 'Connection refused - memcache may not be running'
     except Exception as e:
-        return False, 'Error: %s' % str(e)
+        return False, 'Error.'
 
 
 def get_memcache_stats():

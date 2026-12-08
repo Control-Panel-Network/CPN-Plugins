@@ -224,7 +224,7 @@
     var fixPermBtn = document.getElementById('redis-fix-permissions-btn');
     if (fixPermBtn) {
         fixPermBtn.addEventListener('click', function() {
-            if (!confirm('{% trans "Set config file to readable (chmod 644)? This requires panel to run as root." %}')) return;
+            if (!confirm('{% trans "Grant the panel account read access to this Redis configuration file?" %}')) return;
             fixPermBtn.disabled = true;
             fetch(apiUrls.fixPermissions, {
                 method: 'POST',
