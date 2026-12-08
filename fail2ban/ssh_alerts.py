@@ -8,6 +8,7 @@ attacker IP (not only Top IP) so Ban All can cover root login attempts.
 from __future__ import annotations
 
 import re
+import ipaddress
 from collections import Counter, defaultdict
 
 
@@ -40,12 +41,21 @@ def _read_log_lines(max_lines=500):
             return []
 
 
+def _log_address(value):
+    try:
+        if '%' not in value:
+            return str(ipaddress.ip_address(value))
+    except ValueError:
+        pass
+    return None
+
+
 def analyze_ssh_security_alerts(max_lines=500):
     """
     Return alert dicts compatible with dashboard Security Alerts UI, plus `ips`.
     """
     lines = _read_log_lines(max_lines=max_lines)
-    failed_passwords = defaultdict(int)
+    failures_by_address = defaultdict(int)
     invalid_users = defaultdict(int)
     root_login_attempts = []
 
@@ -57,18 +67,24 @@ def analyze_ssh_security_alerts(max_lines=500):
             )
             if match:
                 user, ip = match.groups()
-                failed_passwords[ip] += 1
+                ip = _log_address(ip)
+                if ip is None:
+                    continue
+                failures_by_address[ip] += 1
                 if user == 'root':
-                    root_login_attempts.append({'ip': ip, 'line': line})
+                    root_login_attempts.append({'ip': ip})
         elif 'Invalid user' in line or 'invalid user' in line:
             match = re.search(r'[Ii]nvalid user (\S+) from (\S+)', line)
             if match:
                 _user, ip = match.groups()
+                ip = _log_address(ip)
+                if ip is None:
+                    continue
                 invalid_users[ip] += 1
 
     alerts = []
 
-    for ip, count in failed_passwords.items():
+    for ip, count in failures_by_address.items():
         if count >= 10:
             alerts.append({
                 'title': 'Brute Force Attack Detected',

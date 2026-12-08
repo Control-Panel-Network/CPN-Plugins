@@ -2,11 +2,12 @@
  * Created by usman on 8/1/17.
  */
 
-var emailListURL = "/emailMarketing/" + $("#domainNamePage").text() + "/emailLists";
+var domainSegment = encodeURIComponent($("#domainNamePage").text());
+var emailListURL = "/emailMarketing/" + domainSegment + "/emailLists";
 $("#emailLists").attr("href", emailListURL);
 $("#emailListsChild").attr("href", emailListURL);
 
-var manageListsURL = "/emailMarketing/" + $("#domainNamePage").text() + "/manageLists";
+var manageListsURL = "/emailMarketing/" + domainSegment + "/manageLists";
 $("#manageLists").attr("href", manageListsURL);
 $("#manageListsChild").attr("href", manageListsURL);
 
@@ -18,7 +19,7 @@ var composeEmailURL = "/emailMarketing/composeEmailMessage";
 $("#composeEmails").attr("href", composeEmailURL);
 $("#composeEmailsChild").attr("href", composeEmailURL);
 
-var smtpHostsURL = "/emailMarketing/" + $("#domainNamePage").text() + "/manageSMTP";
+var smtpHostsURL = "/emailMarketing/" + domainSegment + "/manageSMTP";
 $("#manageSMTPHosts").attr("href", smtpHostsURL);
 $("#manageSMTPHostsChild").attr("href", smtpHostsURL);
 
@@ -645,7 +646,7 @@ app.controller('manageEmailLists', function ($scope, $http, $timeout) {
 
         var data = {
             domain: $("#domainNamePage").text(),
-            statusFile: "/home/cpn/" + $("#domainNamePage").text() + "/" + $scope.listName
+            statusFile: "/home/cpn/" + domainSegment + "/" + $scope.listName
         };
 
         var config = {

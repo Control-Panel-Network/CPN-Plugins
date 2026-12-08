@@ -2,6 +2,8 @@ from django.shortcuts import render, HttpResponse, redirect
 from plogical.acl import ACLManager
 from loginSystem.views import loadLoginPage
 import json
+import re
+from django.utils.html import format_html
 from random import randint
 import time
 from plogical.httpProc import httpProc
@@ -80,11 +82,11 @@ class EmailMarketingManager:
             json_data = json_data + ']'
             data_ret = {"status": 1, 'data': json_data}
             json_data = json.dumps(data_ret)
-            return HttpResponse(json_data)
+            return HttpResponse(json_data, content_type='application/json')
         except BaseException as msg:
-            final_dic = {'status': 0, 'error_message': str(msg)}
+            final_dic = {'status': 0, 'error_message': 'The operation could not be completed.'}
             final_json = json.dumps(final_dic)
-            return HttpResponse(final_json)
+            return HttpResponse(final_json, content_type='application/json')
 
     def enableDisableMarketing(self):
         try:
@@ -109,11 +111,11 @@ class EmailMarketingManager:
 
             data_ret = {"status": 1}
             json_data = json.dumps(data_ret)
-            return HttpResponse(json_data)
+            return HttpResponse(json_data, content_type='application/json')
         except BaseException as msg:
-            final_dic = {'status': 0, 'error_message': str(msg)}
+            final_dic = {'status': 0, 'error_message': 'The operation could not be completed.'}
             final_json = json.dumps(final_dic)
-            return HttpResponse(final_json)
+            return HttpResponse(final_json, content_type='application/json')
 
     def createEmailList(self):
         try:
@@ -164,11 +166,11 @@ class EmailMarketingManager:
 
             data_ret = {"status": 1, 'tempStatusPath': extraArgs['tempStatusPath']}
             json_data = json.dumps(data_ret)
-            return HttpResponse(json_data)
+            return HttpResponse(json_data, content_type='application/json')
         except BaseException as msg:
-            final_dic = {'status': 0, 'error_message': str(msg)}
+            final_dic = {'status': 0, 'error_message': 'The operation could not be completed.'}
             final_json = json.dumps(final_dic)
-            return HttpResponse(final_json)
+            return HttpResponse(final_json, content_type='application/json')
 
     def manageLists(self):
         try:
@@ -274,13 +276,13 @@ class EmailMarketingManager:
 
             data_ret = {'status': 1, 'logs': json_data, 'pagination': pagination, 'totalEmails': totalEmail, 'verified': verified, 'notVerified': notVerified}
             json_data = json.dumps(data_ret)
-            return HttpResponse(json_data)
+            return HttpResponse(json_data, content_type='application/json')
 
 
         except BaseException as msg:
-            data_ret = {'status': 0, 'error_message': str(msg)}
+            data_ret = {'status': 0, 'error_message': 'The operation could not be completed.'}
             json_data = json.dumps(data_ret)
-            return HttpResponse(json_data)
+            return HttpResponse(json_data, content_type='application/json')
 
     def saveConfigureVerify(self):
         try:
@@ -295,26 +297,34 @@ class EmailMarketingManager:
 
             domain = data['domain']
 
-            configureVerifyPath = '/home/cpn/configureVerify'
-
+            if not isinstance(domain, str) or len(domain) > 253 or not all(
+                re.fullmatch(r'[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?', label)
+                for label in domain.split('.')
+            ):
+                return ACLManager.loadErrorJson()
+            website = Websites.objects.get(domain=domain)
+            if ACLManager.checkOwnership(website.domain, admin, ACLManager.loadedACL(userID)) != 1:
+                return ACLManager.loadErrorJson()
             import os
-
-            if not os.path.exists(configureVerifyPath):
-                os.mkdir(configureVerifyPath)
-
-            finalPath = '%s/%s' % (configureVerifyPath, domain)
-
-            writeToFile = open(finalPath, 'w')
-            writeToFile.write(self.request.body.decode())
-            writeToFile.close()
+            import tempfile
+            directory = '/home/cpn/configureVerify'
+            os.makedirs(directory, mode=0o700, exist_ok=True)
+            with tempfile.NamedTemporaryFile(dir=directory, delete=False) as config:
+                try:
+                    config.write(self.request.body)
+                    config.close()
+                    os.replace(config.name, os.path.join(directory, website.domain))
+                finally:
+                    if os.path.exists(config.name):
+                        os.unlink(config.name)
 
             data_ret = {"status": 1}
             json_data = json.dumps(data_ret)
-            return HttpResponse(json_data)
+            return HttpResponse(json_data, content_type='application/json')
         except BaseException as msg:
-            final_dic = {'status': 0, 'error_message': str(msg)}
+            final_dic = {'status': 0, 'error_message': 'The operation could not be completed.'}
             final_json = json.dumps(final_dic)
-            return HttpResponse(final_json)
+            return HttpResponse(final_json, content_type='application/json')
 
     def fetchEmails(self):
         try:
@@ -385,11 +395,11 @@ class EmailMarketingManager:
             json_data = json_data + ']'
             data_ret = {"status": 1, 'data': json_data, 'pagination': pagination}
             json_data = json.dumps(data_ret)
-            return HttpResponse(json_data)
+            return HttpResponse(json_data, content_type='application/json')
         except BaseException as msg:
-            final_dic = {'status': 0, 'error_message': str(msg)}
+            final_dic = {'status': 0, 'error_message': 'The operation could not be completed.'}
             final_json = json.dumps(final_dic)
-            return HttpResponse(final_json)
+            return HttpResponse(final_json, content_type='application/json')
 
     def deleteList(self):
         try:
@@ -415,11 +425,11 @@ class EmailMarketingManager:
 
             data_ret = {"status": 1}
             json_data = json.dumps(data_ret)
-            return HttpResponse(json_data)
+            return HttpResponse(json_data, content_type='application/json')
         except BaseException as msg:
-            final_dic = {'status': 0, 'error_message': str(msg)}
+            final_dic = {'status': 0, 'error_message': 'The operation could not be completed.'}
             final_json = json.dumps(final_dic)
-            return HttpResponse(final_json)
+            return HttpResponse(final_json, content_type='application/json')
 
     def emailVerificationJob(self):
         try:
@@ -448,11 +458,11 @@ class EmailMarketingManager:
 
             data_ret = {"status": 1}
             json_data = json.dumps(data_ret)
-            return HttpResponse(json_data)
+            return HttpResponse(json_data, content_type='application/json')
         except BaseException as msg:
-            final_dic = {'status': 0, 'error_message': str(msg)}
+            final_dic = {'status': 0, 'error_message': 'The operation could not be completed.'}
             final_json = json.dumps(final_dic)
-            return HttpResponse(final_json)
+            return HttpResponse(final_json, content_type='application/json')
 
     def deleteEmail(self):
         try:
@@ -478,11 +488,11 @@ class EmailMarketingManager:
 
             data_ret = {"status": 1}
             json_data = json.dumps(data_ret)
-            return HttpResponse(json_data)
+            return HttpResponse(json_data, content_type='application/json')
         except BaseException as msg:
-            final_dic = {'status': 0, 'error_message': str(msg)}
+            final_dic = {'status': 0, 'error_message': 'The operation could not be completed.'}
             final_json = json.dumps(final_dic)
-            return HttpResponse(final_json)
+            return HttpResponse(final_json, content_type='application/json')
 
     def manageSMTP(self):
         try:
@@ -549,23 +559,23 @@ class EmailMarketingManager:
             except smtplib.SMTPHeloError:
                 data_ret = {"status": 0, 'error_message': 'The server did not reply properly to the HELO greeting.'}
                 json_data = json.dumps(data_ret)
-                return HttpResponse(json_data)
+                return HttpResponse(json_data, content_type='application/json')
             except smtplib.SMTPAuthenticationError:
                 data_ret = {"status": 0, 'error_message': 'Username and password combination not accepted.'}
                 json_data = json.dumps(data_ret)
-                return HttpResponse(json_data)
+                return HttpResponse(json_data, content_type='application/json')
             except smtplib.SMTPException:
                 data_ret = {"status": 0, 'error_message': 'No suitable authentication method was found.'}
                 json_data = json.dumps(data_ret)
-                return HttpResponse(json_data)
+                return HttpResponse(json_data, content_type='application/json')
 
             data_ret = {"status": 1}
             json_data = json.dumps(data_ret)
-            return HttpResponse(json_data)
+            return HttpResponse(json_data, content_type='application/json')
         except BaseException as msg:
-            final_dic = {'status': 0, 'error_message': str(msg)}
+            final_dic = {'status': 0, 'error_message': 'The operation could not be completed.'}
             final_json = json.dumps(final_dic)
-            return HttpResponse(final_json)
+            return HttpResponse(final_json, content_type='application/json')
 
     def fetchSMTPHosts(self):
         try:
@@ -604,11 +614,11 @@ class EmailMarketingManager:
             json_data = json_data + ']'
             data_ret = {"status": 1, 'data': json_data}
             json_data = json.dumps(data_ret)
-            return HttpResponse(json_data)
+            return HttpResponse(json_data, content_type='application/json')
         except BaseException as msg:
-            final_dic = {'status': 0, 'error_message': str(msg)}
+            final_dic = {'status': 0, 'error_message': 'The operation could not be completed.'}
             final_json = json.dumps(final_dic)
-            return HttpResponse(final_json)
+            return HttpResponse(final_json, content_type='application/json')
 
     def smtpHostOperations(self):
         try:
@@ -639,7 +649,7 @@ class EmailMarketingManager:
                 delHost.delete()
                 data_ret = {"status": 1, 'message': 'Successfully deleted.'}
                 json_data = json.dumps(data_ret)
-                return HttpResponse(json_data)
+                return HttpResponse(json_data, content_type='application/json')
             else:
                 try:
                     verifyHost = SMTPHosts.objects.get(id=id)
@@ -656,24 +666,24 @@ class EmailMarketingManager:
 
                     data_ret = {"status": 1, 'message': 'Login successful.'}
                     json_data = json.dumps(data_ret)
-                    return HttpResponse(json_data)
+                    return HttpResponse(json_data, content_type='application/json')
                 except smtplib.SMTPHeloError:
                     data_ret = {"status": 0, 'error_message': 'The server did not reply properly to the HELO greeting.'}
                     json_data = json.dumps(data_ret)
-                    return HttpResponse(json_data)
+                    return HttpResponse(json_data, content_type='application/json')
                 except smtplib.SMTPAuthenticationError:
                     data_ret = {"status": 0, 'error_message': 'Username and password combination not accepted.'}
                     json_data = json.dumps(data_ret)
-                    return HttpResponse(json_data)
+                    return HttpResponse(json_data, content_type='application/json')
                 except smtplib.SMTPException:
                     data_ret = {"status": 0, 'error_message': 'No suitable authentication method was found.'}
                     json_data = json.dumps(data_ret)
-                    return HttpResponse(json_data)
+                    return HttpResponse(json_data, content_type='application/json')
 
         except BaseException as msg:
-            final_dic = {'status': 0, 'error_message': str(msg)}
+            final_dic = {'status': 0, 'error_message': 'The operation could not be completed.'}
             final_json = json.dumps(final_dic)
-            return HttpResponse(final_json)
+            return HttpResponse(final_json, content_type='application/json')
 
     def composeEmailMessage(self):
         try:
@@ -716,11 +726,11 @@ class EmailMarketingManager:
 
             data_ret = {"status": 1}
             json_data = json.dumps(data_ret)
-            return HttpResponse(json_data)
+            return HttpResponse(json_data, content_type='application/json')
         except BaseException as msg:
-            final_dic = {'status': 0, 'error_message': str(msg)}
+            final_dic = {'status': 0, 'error_message': 'The operation could not be completed.'}
             final_json = json.dumps(final_dic)
-            return HttpResponse(final_json)
+            return HttpResponse(final_json, content_type='application/json')
 
     def sendEmails(self):
         try:
@@ -760,7 +770,14 @@ class EmailMarketingManager:
             elif template.owner != admin:
                 return ACLManager.loadError()
 
-            return HttpResponse(template.emailMessage)
+            preview = format_html('<iframe title="Email preview" sandbox="" referrerpolicy="no-referrer" '
+                                  'style="width:100%;height:95vh;border:0" srcdoc="{}"></iframe>', template.emailMessage)
+            response = HttpResponse(preview)
+            response['Content-Security-Policy'] = (
+                "default-src 'none'; frame-src 'self' about:; style-src 'unsafe-inline'; "
+                "img-src data:; form-action 'none'; base-uri 'none'"
+            )
+            return response
         except KeyError as msg:
             return redirect(loadLoginPage)
 
@@ -810,11 +827,11 @@ class EmailMarketingManager:
             json_data = json_data + ']'
             data_ret = {"status": 1, 'data': json_data}
             json_data = json.dumps(data_ret)
-            return HttpResponse(json_data)
+            return HttpResponse(json_data, content_type='application/json')
         except BaseException as msg:
-            final_dic = {'status': 0, 'error_message': str(msg)}
+            final_dic = {'status': 0, 'error_message': 'The operation could not be completed.'}
             final_json = json.dumps(final_dic)
-            return HttpResponse(final_json)
+            return HttpResponse(final_json, content_type='application/json')
 
     def startEmailJob(self):
         try:
@@ -852,11 +869,11 @@ class EmailMarketingManager:
 
             data_ret = {"status": 1, 'tempStatusPath': extraArgs['tempStatusPath']}
             json_data = json.dumps(data_ret)
-            return HttpResponse(json_data)
+            return HttpResponse(json_data, content_type='application/json')
         except BaseException as msg:
-            final_dic = {'status': 0, 'error_message': str(msg)}
+            final_dic = {'status': 0, 'error_message': 'The operation could not be completed.'}
             final_json = json.dumps(final_dic)
-            return HttpResponse(final_json)
+            return HttpResponse(final_json, content_type='application/json')
 
     def deleteTemplate(self):
         try:
@@ -877,11 +894,11 @@ class EmailMarketingManager:
 
             data_ret = {"status": 1}
             json_data = json.dumps(data_ret)
-            return HttpResponse(json_data)
+            return HttpResponse(json_data, content_type='application/json')
         except BaseException as msg:
-            final_dic = {'status': 0, 'error_message': str(msg)}
+            final_dic = {'status': 0, 'error_message': 'The operation could not be completed.'}
             final_json = json.dumps(final_dic)
-            return HttpResponse(final_json)
+            return HttpResponse(final_json, content_type='application/json')
 
     def deleteJob(self):
         try:
@@ -897,11 +914,11 @@ class EmailMarketingManager:
             delJob.delete()
             data_ret = {"status": 1}
             json_data = json.dumps(data_ret)
-            return HttpResponse(json_data)
+            return HttpResponse(json_data, content_type='application/json')
         except BaseException as msg:
-            final_dic = {'status': 0, 'error_message': str(msg)}
+            final_dic = {'status': 0, 'error_message': 'The operation could not be completed.'}
             final_json = json.dumps(final_dic)
-            return HttpResponse(final_json)
+            return HttpResponse(final_json, content_type='application/json')
 
     def remove(self, listName, emailAddress):
         try:

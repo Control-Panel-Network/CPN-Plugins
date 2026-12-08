@@ -447,7 +447,7 @@ def verify_http(port=None):
             return False, 'HTTP %s' % code
         return True, 'OK (HTTP 200)'
     except Exception as exc:
-        return False, str(exc)
+        return False, 'The operation could not be completed.'
 
 
 def get_status(request=None):

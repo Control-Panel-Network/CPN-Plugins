@@ -105,7 +105,7 @@ def _set_database_privileges(database_name, mysql_username, privileges):
             conn.close()
         except Exception:
             pass
-        return False, str(msg)
+        return False, 'The operation could not be completed.'
 
 
 def provision_mysql_user(database_name, mysql_username, password, privileges=None):
@@ -128,7 +128,7 @@ def provision_mysql_user(database_name, mysql_username, password, privileges=Non
         return True, None
     except Exception as msg:
         logging.CPNLogFileWriter.writeToFile('limitedPhpmyAdmin provision_mysql_user: %s' % str(msg))
-        return False, str(msg)
+        return False, 'The operation could not be completed.'
 
 
 def grant_database_only(database_name, mysql_username, password, privileges=None):
@@ -148,7 +148,7 @@ def grant_database_only(database_name, mysql_username, password, privileges=None
         return True, None
     except Exception as msg:
         logging.CPNLogFileWriter.writeToFile('limitedPhpmyAdmin grant_database_only: %s' % str(msg))
-        return False, str(msg)
+        return False, 'The operation could not be completed.'
 
 
 def revoke_database_privileges(database_name, mysql_username):
@@ -173,7 +173,7 @@ def revoke_database_privileges(database_name, mysql_username):
             conn.close()
         except Exception:
             pass
-        return False, str(msg)
+        return False, 'The operation could not be completed.'
 
 
 def drop_mysql_user(mysql_username):

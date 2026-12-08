@@ -38,4 +38,4 @@ def stop_process(pid, port=None, proto='tcp'):
         os.kill(pid_i, signal.SIGTERM)
         return True, 'sigterm sent'
     except OSError as msg:
-        return False, str(msg)
+        return False, 'The operation could not be completed.'

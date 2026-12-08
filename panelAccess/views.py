@@ -134,7 +134,7 @@ def save_origins(request):
         except (OSError, IOError) as e:
             return JsonResponse({
                 'save': 0,
-                'error_message': _('Could not write config file: %s') % str(e),
+                'error_message': _('Could not write config file.'),
             })
 
         message = _('Custom domains saved. Restart the CPN backend (e.g. systemctl restart lscpd) for CSRF to take effect.')
@@ -161,7 +161,7 @@ def save_origins(request):
                             proxy_results.append({'domain': domain, 'success': ok, 'message': msg})
                         except Exception as e:
                             CPNLogFileWriter.writeToFile(f"Panel Access: Error processing origin {origin}: {str(e)}")
-                            proxy_results.append({'domain': origin, 'success': False, 'message': f'Error: {str(e)}'})
+                            proxy_results.append({'domain': origin, 'success': False, 'message': 'Error: The operation could not be completed.'})
                 except Exception as e:
                     CPNLogFileWriter.writeToFile(f"Panel Access: Error in OLS proxy setup: {str(e)}")
                     # Don't fail the entire save if OLS setup fails
@@ -206,7 +206,7 @@ def save_origins(request):
         CPNLogFileWriter.writeToFile(f"Panel Access: Traceback: {traceback.format_exc()}")
         return JsonResponse({
             'save': 0,
-            'error_message': _('An error occurred while saving: %s') % str(e),
+            'error_message': _('An error occurred while saving.'),
         }, status=500)
 
 

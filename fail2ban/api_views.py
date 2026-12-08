@@ -153,7 +153,7 @@ def api_whitelist(request):
                 elif sync_result.get('error'):
                     sync_note = 'Firewall whitelist sync issue: %s' % sync_result.get('error')
             except Exception as sync_exc:
-                sync_note = 'Firewall whitelist sync issue: %s' % sync_exc
+                sync_note = 'Firewall whitelist sync issue.'
             rows = manager.get_merged_whitelist()
             return JsonResponse({
                 'success': True,
@@ -327,13 +327,7 @@ def api_ban_ip(request):
 
         if not result.get('success'):
             error_id = str(uuid.uuid4())[:12]
-            logger.error(
-                'ban_ip failed error_id=%s ip=%s jail=%s detail=%s',
-                error_id,
-                ip,
-                jail,
-                result.get('error', ''),
-            )
+            logger.error('ban_ip failed error_id=%s', error_id)
             return JsonResponse(
                 {
                     'success': False,
@@ -409,13 +403,7 @@ def api_unban_ip(request):
 
         if not result.get('success'):
             error_id = str(uuid.uuid4())[:12]
-            logger.error(
-                'unban_ip failed error_id=%s ip=%s jail=%s detail=%s',
-                error_id,
-                ip,
-                jail,
-                result.get('error', ''),
-            )
+            logger.error('unban_ip failed error_id=%s', error_id)
             return JsonResponse(
                 {
                     'success': False,

@@ -134,12 +134,12 @@ def api_create_database(request):
         )
         return _json({'success': True, 'database': record, 'message': 'Database created.'})
     except ValueError as exc:
-        return _json({'success': False, 'error': str(exc)}, 400)
+        return _json({'success': False, 'error': 'Invalid database request.'}, 400)
     except PermissionError as exc:
-        return _json({'success': False, 'error': str(exc)}, 403)
+        return _json({'success': False, 'error': 'Access denied.'}, 403)
     except Exception as exc:
         logging.writeToFile('postgresManager api_create_database error: %s' % str(exc))
-        return _json({'success': False, 'error': str(exc)}, 500)
+        return _json({'success': False, 'error': 'The operation could not be completed.'}, 500)
 
 
 @cpn_login_required

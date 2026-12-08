@@ -127,16 +127,30 @@
     }
   }
 
+  function details(rows){
+    var dl=document.createElement('dl');
+    dl.className='f2b-modal-dl';
+    rows.forEach(function(row){
+      var term=document.createElement('dt'), value=document.createElement('dd');
+      term.textContent=row[0];
+      var target=row[2]?document.createElement('code'):value;
+      target.textContent=row[1];
+      if(target!==value) value.appendChild(target);
+      dl.append(term,value);
+    });
+    bodyEl.replaceChildren(dl);
+  }
   function renderBanned(row){
     current={kind:'banned', ip:row.ip, source:row.source||'fail2ban', jail:row.jail||'sshd', reason:row.reason||'', banned_at:row.banned_at||''};
     titleEl.textContent='Manage banned IP';
-    bodyEl.innerHTML='<dl class="f2b-modal-dl">'
-      +'<dt>IP</dt><dd><code>'+esc(current.ip)+'</code></dd>'
-      +'<dt>Source</dt><dd>'+esc(current.source)+'</dd>'
-      +'<dt>Jail / layer</dt><dd>'+esc(current.jail)+'</dd>'
-      +(current.reason?'<dt>Reason</dt><dd>'+esc(current.reason)+'</dd>':'')
-      +(current.banned_at?'<dt>Banned at</dt><dd>'+esc(current.banned_at)+'</dd>':'')
-      +'</dl><p class="f2b-statusline" style="margin:0">Unban from one layer or both. Whitelist also unbans so the IP is never re-blocked by auto-ban.</p>';
+    var rows=[['IP',current.ip,true],['Source',current.source],['Jail / layer',current.jail]];
+    if(current.reason) rows.push(['Reason',current.reason]);
+    if(current.banned_at) rows.push(['Banned at',current.banned_at]);
+    details(rows);
+    var note=document.createElement('p');
+    note.className='f2b-statusline';
+    note.textContent='Unban from one layer or both. Whitelist also unbans so the IP is never re-blocked by auto-ban.';
+    bodyEl.appendChild(note);
     var acts=[];
     acts.push(btn('Copy IP','f2b-btn-soft','copy'));
     if(current.source!=='firewall'){
@@ -153,12 +167,17 @@
   function renderWhitelist(row){
     current={kind:'whitelist', ip:row.ip, label:row.label||'', sources:(row.sources||[]).slice()};
     titleEl.textContent='Manage whitelist IP';
-    bodyEl.innerHTML='<dl class="f2b-modal-dl">'
-      +'<dt>IP / CIDR</dt><dd><code>'+esc(current.ip)+'</code></dd>'
-      +'<dt>Sources</dt><dd>'+esc((current.sources||[]).join(', ')||'—')+'</dd>'
-      +'</dl>'
-      +'<div class="f2b-field"><label for="f2bManageLabel">Label</label>'
-      +'<input type="text" id="f2bManageLabel" value="'+esc(current.label)+'" placeholder="e.g. Office / Home PC" autocomplete="off"></div>';
+    details([['IP / CIDR',current.ip,true],['Sources',current.sources.join(', ')||'-']]);
+    var field=document.createElement('div'), label=document.createElement('label'), input=document.createElement('input');
+    field.className='f2b-field';
+    label.htmlFor=input.id='f2bManageLabel';
+    label.textContent='Label';
+    input.type='text';
+    input.value=current.label;
+    input.placeholder='e.g. Office / Home PC';
+    input.autocomplete='off';
+    field.append(label,input);
+    bodyEl.appendChild(field);
     actionsEl.innerHTML=[
       btn('Copy IP','f2b-btn-soft','copy'),
       btn('Save label','f2b-btn-ok','save_label'),
@@ -174,10 +193,7 @@
   function renderBlacklist(ip){
     current={kind:'blacklist', ip:ip};
     titleEl.textContent='Manage blacklist IP';
-    bodyEl.innerHTML='<dl class="f2b-modal-dl">'
-      +'<dt>IP</dt><dd><code>'+esc(current.ip)+'</code></dd>'
-      +'<dt>Layer</dt><dd>Firewall permanent drop</dd>'
-      +'</dl>';
+    details([['IP',current.ip,true],['Layer','Firewall permanent drop']]);
     actionsEl.innerHTML=[
       btn('Copy IP','f2b-btn-soft','copy'),
       btn('Also ban in fail2ban','f2b-btn-soft','ban_jail'),

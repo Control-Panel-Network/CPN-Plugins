@@ -96,10 +96,10 @@ def api_list_apps(request):
         try:
             pm2_status = get_pm2_status()
         except Exception:
-            pm2_status = {'installed': False, 'running': False, 'message': str(e)}
+            pm2_status = {'installed': False, 'running': False, 'message': 'The operation could not be completed.'}
         return JsonResponse({
             'success': False,
-            'error': str(e),
+            'error': 'The operation could not be completed.',
             'pm2_status': pm2_status
         }, status=500)
 
@@ -139,7 +139,7 @@ def api_get_info(request, app_name):
         logging.writeToFile(f"Error getting PM2 app info: {str(e)}")
         return JsonResponse({
             'success': False,
-            'error': str(e)
+            'error': 'The operation could not be completed.'
         }, status=500)
 
 @cpn_login_required
@@ -169,7 +169,7 @@ def api_get_logs(request, app_name):
         logging.writeToFile(f"Error getting PM2 logs: {str(e)}")
         return JsonResponse({
             'success': False,
-            'error': str(e)
+            'error': 'The operation could not be completed.'
         }, status=500)
 
 @cpn_login_required
@@ -196,7 +196,7 @@ def api_start_app(request, app_name):
         logging.writeToFile(f"Error starting PM2 app: {str(e)}")
         return JsonResponse({
             'success': False,
-            'error': str(e)
+            'error': 'The operation could not be completed.'
         }, status=500)
 
 @cpn_login_required
@@ -223,7 +223,7 @@ def api_stop_app(request, app_name):
         logging.writeToFile(f"Error stopping PM2 app: {str(e)}")
         return JsonResponse({
             'success': False,
-            'error': str(e)
+            'error': 'The operation could not be completed.'
         }, status=500)
 
 @cpn_login_required
@@ -250,7 +250,7 @@ def api_restart_app(request, app_name):
         logging.writeToFile(f"Error restarting PM2 app: {str(e)}")
         return JsonResponse({
             'success': False,
-            'error': str(e)
+            'error': 'The operation could not be completed.'
         }, status=500)
 
 @cpn_login_required
@@ -277,7 +277,7 @@ def api_delete_app(request, app_name):
         logging.writeToFile(f"Error deleting PM2 app: {str(e)}")
         return JsonResponse({
             'success': False,
-            'error': str(e)
+            'error': 'The operation could not be completed.'
         }, status=500)
 
 @cpn_login_required
@@ -340,7 +340,7 @@ def api_add_app(request):
         logging.writeToFile(f"Error adding PM2 app: {str(e)}")
         return JsonResponse({
             'success': False,
-            'error': str(e)
+            'error': 'The operation could not be completed.'
         }, status=500)
 
 @cpn_login_required
@@ -368,5 +368,5 @@ def api_monitor(request):
         logging.writeToFile(f"Error getting PM2 monitor data: {str(e)}")
         return JsonResponse({
             'success': False,
-            'error': str(e)
+            'error': 'The operation could not be completed.'
         }, status=500)

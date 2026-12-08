@@ -81,7 +81,7 @@ def _run_pm2_command_impl(pm2_path, command, timeout=10, run_as_root=False):
         return {'success': False, 'error': 'Command timeout'}
     except Exception as e:
         logging.writeToFile(f"PM2 command error: {str(e)}")
-        return {'success': False, 'error': str(e)}
+        return {'success': False, 'error': 'The operation could not be completed.'}
 
 def _get_pm2_path():
     """Get PM2 executable path. Prefer direct path check so it works when panel runs as lscpd (minimal PATH)."""
@@ -234,6 +234,20 @@ def delete_pm2_app(app_name):
     """Delete a PM2 app"""
     return _run_pm2_command(f"delete {shlex.quote(app_name)}")
 
+def _application_path(value):
+    # Additional operator-owned application roots can be configured by the host.
+    roots = os.environ.get('CPN_PM2_APP_ROOTS', '/home:/opt:/srv:/var/www').split(os.pathsep)
+    if not isinstance(value, str) or not os.path.isabs(value):
+        return None
+    path = os.path.realpath(value)
+    for root in roots:
+        if os.path.isabs(root):
+            root = os.path.realpath(root)
+            if root != '/' and os.path.commonpath((root, path)) == root:
+                return path
+    return None
+
+
 def add_pm2_app(name, script_path, args=None, instances=1, exec_mode='fork', env_vars=None, 
                 max_memory_restart=None, autorestart=True, cwd=None, interpreter=None):
     """
@@ -251,10 +265,11 @@ def add_pm2_app(name, script_path, args=None, instances=1, exec_mode='fork', env
         cwd: Current working directory path
         interpreter: Interpreter to use (e.g., "node", "python", "ruby")
     """
-    if not os.path.exists(script_path):
+    script_path = _application_path(script_path)
+    if script_path is None or not os.path.isfile(script_path):
         return {
             'success': False,
-            'error': f'Script not found: {script_path}'
+            'error': 'Select a script under an allowed application root.'
         }
     
     # Build PM2 start command
@@ -277,10 +292,11 @@ def add_pm2_app(name, script_path, args=None, instances=1, exec_mode='fork', env
     
     # Current working directory
     if cwd:
-        if not os.path.isdir(cwd):
+        cwd = _application_path(cwd)
+        if cwd is None or not os.path.isdir(cwd):
             return {
                 'success': False,
-                'error': f'Working directory not found: {cwd}'
+                'error': 'Select a working directory under an allowed application root.'
             }
         cmd_parts.append(f"--cwd {shlex.quote(cwd)}")
     

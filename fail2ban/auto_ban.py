@@ -231,8 +231,12 @@ def start_autoban_monitor():
         if _monitor_thread is not None and _monitor_thread.is_alive():
             return
         try:
-            lock_fd = os.open(_LOCK_PATH, os.O_CREAT | os.O_RDWR, 0o644)
-            fcntl.flock(lock_fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
+            lock_fd = os.open(_LOCK_PATH, os.O_CREAT | os.O_NOFOLLOW | os.O_RDWR, 0o600)
+            try:
+                fcntl.flock(lock_fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
+            except OSError:
+                os.close(lock_fd)
+                raise
         except (OSError, IOError):
             return
         _monitor_thread = threading.Thread(target=_monitor_loop, daemon=True, name='fail2ban-autoban')

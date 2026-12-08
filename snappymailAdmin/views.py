@@ -95,4 +95,4 @@ def api_set_password(request):
             logging.writeToFile('snappymailAdmin api_set_password: %s' % str(e))
         except Exception:
             pass
-        return JsonResponse({'success': False, 'error': str(e)}, status=500)
+        return JsonResponse({'success': False, 'error': 'The operation could not be completed.'}, status=500)

@@ -167,21 +167,14 @@ class ContaboAPI:
                 'plan_max_snapshots': plan_max
             }
         except requests.exceptions.RequestException as e:
-            error_msg = str(e)
-            if hasattr(e, 'response') and e.response is not None:
-                try:
-                    err = e.response.json()
-                    error_msg = err.get('message') or err.get('error') or err.get('detail') or str(err)
-                except Exception:
-                    error_msg = (getattr(e.response, 'text', None) or str(e))[:500]
             return {
                 'success': False,
-                'message': f'Failed to connect to Contabo API: {error_msg}'
+                'message': 'Failed to connect to Contabo API.'
             }
         except Exception as e:
             return {
                 'success': False,
-                'message': f'Error testing connection: {str(e)}'
+                'message': 'Error testing connection: The operation could not be completed.'
             }
     
     def create_snapshot(self, instance_id, snapshot_name, description='', include_ram=False):
@@ -210,24 +203,15 @@ class ContaboAPI:
             }
             
         except requests.exceptions.RequestException as e:
-            error_msg = str(e)
-            if hasattr(e, 'response') and e.response is not None:
-                try:
-                    error_data = e.response.json()
-                    error_msg = error_data.get('message', error_data.get('error', error_msg))
-                except:
-                    error_msg = e.response.text or error_msg
-            
-            logging.writeToFile(f"Contabo API: Failed to create snapshot: {error_msg}")
             return {
                 'success': False,
-                'message': f'Failed to create snapshot: {error_msg}'
+                'message': 'Failed to create snapshot.'
             }
         except Exception as e:
             logging.writeToFile(f"Contabo API: Error creating snapshot: {str(e)}")
             return {
                 'success': False,
-                'message': f'Error creating snapshot: {str(e)}'
+                'message': 'Error creating snapshot: The operation could not be completed.'
             }
     
     def list_snapshots(self, instance_id):
