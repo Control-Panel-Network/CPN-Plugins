@@ -1,0 +1,15 @@
+{
+  "schema_version": 1,
+  "id": "emailThingWebmail",
+  "name": "EmailThing (external webmail)",
+  "category": "Email",
+  "version": "1.0.0",
+  "description": "Installs a setup guide and HTTPS endpoint checker for a separate EmailThing deployment. Does not install the mail service or open existing CPN IMAP/SMTP mailboxes. No API key needed for the checker.",
+  "author": "master3395",
+  "pricing": "free",
+  "show_in_sidebar": false,
+  "has_dashboard": false,
+  "uninstall_impacts": [
+    "Removes the companion guide and checker only. External services, mailboxes and DNS are unchanged."
+  ]
+}

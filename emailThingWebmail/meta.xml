@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<plugin>
+    <name>EmailThing (external webmail)</name>
+    <type>Email</type>
+    <version>1.0.0</version>
+    <scope>host</scope>
+    <description>Installs a setup guide and HTTPS endpoint checker for a separate EmailThing deployment. Does not install the mail service or open existing CPN IMAP/SMTP mailboxes. No API key needed for the checker.</description>
+    <keywords>email, webmail, emailthing, pwa, self-hosting</keywords>
+    <author>master3395</author>
+    <website>https://github.com/RiskyMH/EmailThing</website>
+    <license>MIT (CPN companion only)</license>
+    <paid>false</paid>
+    <pricing>free</pricing>
+    <released>2026-12-08</released>
+    <updated>2026-12-08</updated>
+    <uninstall_impact>Removes the companion guide and checker only. External services, mailboxes and DNS are unchanged.</uninstall_impact>
+</plugin>
