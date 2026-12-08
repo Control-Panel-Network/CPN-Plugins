@@ -168,13 +168,13 @@ def api_change_password(request):
             data.get('password') or '',
         )
         return _json({'success': True, 'database': record, 'message': 'Password changed.'})
-    except ValueError as exc:
-        return _json({'success': False, 'error': str(exc)}, 400)
-    except PermissionError as exc:
-        return _json({'success': False, 'error': str(exc)}, 403)
+    except ValueError:
+        return _json({'success': False, 'error': 'Invalid database request.'}, 400)
+    except PermissionError:
+        return _json({'success': False, 'error': 'Access denied.'}, 403)
     except Exception as exc:
         logging.writeToFile('postgresManager api_change_password error: %s' % str(exc))
-        return _json({'success': False, 'error': str(exc)}, 500)
+        return _json({'success': False, 'error': 'Unable to change the database password.'}, 500)
 
 
 @cpn_login_required
@@ -189,10 +189,10 @@ def api_delete_database(request):
             data.get('username') or '',
         )
         return _json({'success': True, 'database': record, 'message': 'Database deleted.'})
-    except ValueError as exc:
-        return _json({'success': False, 'error': str(exc)}, 400)
-    except PermissionError as exc:
-        return _json({'success': False, 'error': str(exc)}, 403)
+    except ValueError:
+        return _json({'success': False, 'error': 'Invalid database request.'}, 400)
+    except PermissionError:
+        return _json({'success': False, 'error': 'Access denied.'}, 403)
     except Exception as exc:
         logging.writeToFile('postgresManager api_delete_database error: %s' % str(exc))
-        return _json({'success': False, 'error': str(exc)}, 500)
+        return _json({'success': False, 'error': 'Unable to delete the database.'}, 500)

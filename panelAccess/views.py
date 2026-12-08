@@ -173,14 +173,12 @@ def save_origins(request):
 
         # Restart lscpd so Django loads the new CSRF origins
         restart_ok = False
-        restart_error = None
         try:
             # Use ProcessUtilities like RestartCPN does
             command = 'systemctl restart lscpd'
             ProcessUtilities.popenExecutioner(command)
             restart_ok = True
         except Exception as e:
-            restart_error = str(e)
             CPNLogFileWriter.writeToFile(f"Panel Access: Failed to restart lscpd: {str(e)}")
 
         if restart_ok:
@@ -189,8 +187,6 @@ def save_origins(request):
                 message = message + ' ' + ' '.join('{}: {}.'.format(r['domain'], r['message']) for r in proxy_results)
         else:
             message = _('Custom domains saved. Restart the CPN backend manually (systemctl restart lscpd) for CSRF to take effect.')
-            if restart_error:
-                message = message + ' ' + _('Restart failed: %s') % restart_error
             if proxy_results:
                 message = message + ' ' + ' '.join('{}: {}.'.format(r['domain'], r['message']) for r in proxy_results)
 
