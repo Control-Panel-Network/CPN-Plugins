@@ -1,10 +1,10 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <plugin>
-    <name>EmailThing (external webmail)</name>
+    <name>EmailThing (self-hosted webmail)</name>
     <type>Email</type>
-    <version>1.0.0</version>
+    <version>1.1.0</version>
     <scope>host</scope>
-    <description>Installs a setup guide and HTTPS endpoint checker for a separate EmailThing deployment. Does not install the mail service or open existing CPN IMAP/SMTP mailboxes. No API key needed for the checker.</description>
+    <description>Deploy the EmailThing PWA, API, PostgreSQL and Redis on this host with an opt-in Compose installer. Uses separate accounts, not existing IMAP mailboxes. Mail routing, sending and attachment storage require operator setup.</description>
     <keywords>email, webmail, emailthing, pwa, self-hosting</keywords>
     <author>master3395</author>
     <website>https://github.com/RiskyMH/EmailThing</website>
@@ -13,5 +13,5 @@
     <pricing>free</pricing>
     <released>2026-12-08</released>
     <updated>2026-12-08</updated>
-    <uninstall_impact>Removes the companion guide and checker only. External services, mailboxes and DNS are unchanged.</uninstall_impact>
+    <uninstall_impact>Removes plugin tools only. Running containers, private configuration, data volumes, external services and DNS are retained.</uninstall_impact>
 </plugin>
