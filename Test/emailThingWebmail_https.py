@@ -29,6 +29,7 @@ def main():
                         "-subj", "/CN=localhost", "-addext", f"subjectAltName=IP:{host}",
                         "-days", "1", "-keyout", key, "-out", cert], check=True, capture_output=True)
         tls = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
+        tls.minimum_version = ssl.TLSVersion.TLSv1_2
         tls.load_cert_chain(cert, key)
         server.socket = tls.wrap_socket(server.socket, server_side=True)
         server.requests = []
