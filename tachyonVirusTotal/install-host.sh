@@ -73,6 +73,20 @@ if id -u "${OWNER}" >/dev/null 2>&1; then
 fi
 chmod -R u=rwX,g=rX,o= "${DEST}" 2>/dev/null || true
 
+# Soft check: core MailMessageView must expose messageView.attachment (CPN heal is
+# the source of truth; this installer only warns so a missing slot is obvious).
+TACHYON_DOCROOT="${TACHYON_DOCROOT:-/opt/cpn-webmail/tachyon}"
+SLOT_NEEDLE="pluginSlot('messageView.attachment')"
+if [[ -d "${TACHYON_DOCROOT}" ]]; then
+  if ! grep -RFq "${SLOT_NEEDLE}" "${TACHYON_DOCROOT}" --include='MailMessageView.html' 2>/dev/null; then
+    log "WARN: Tachyon MailMessageView.html lacks ${SLOT_NEEDLE}."
+    log "WARN: Attachment Check/Submit links will not render until CPN webmail heal"
+    log "WARN: or tip-upgrade re-applies the slot (install_tachyon_attachment_slot)."
+  else
+    log "OK: messageView.attachment slot present in Tachyon templates"
+  fi
+fi
+
 log "OK: Tachyon VirusTotal plugin installed at ${DEST}"
 log "Optional API key: Tachyon Admin → Extensions → VirusTotal"
 log "  Create account: https://www.virustotal.com/gui/join-us"
